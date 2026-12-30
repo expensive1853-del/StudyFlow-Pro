@@ -37,19 +37,45 @@ jobs:
           ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
 
           if [ -z "$ZIP" ]; then
-            echo "ERROR: Project ZIP not found!"
+            echo "Project ZIP not found!"
             exit 1
           fi
 
-          echo "Extracting: $ZIP"
           unzip -q "$ZIP" -d project
 
           test -f project/settings.gradle.kts
           test -f project/app/build.gradle.kts
 
-      - name: Build StudyFlow Pro APK
+      - name: Fix JVM target compatibility
         run: |
-          gradle -p project --no-daemon assembleDebug
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("project/app/build.gradle.kts")
+          s = p.read_text()
+
+          if "compileOptions" not in s:
+              s = s.replace(
+                  "android {",
+                  """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """,
+                  1
+              )
+
+          p.write_text(s)
+          print("Java and Kotlin JVM targets set to 17")
+          PY
+
+      - name: Build StudyFlow Pro APK
+        run: gradle -p project --no-daemon assembleDebug
 
       - name: Upload StudyFlow Pro APK
         uses: actions/upload-artifact@v4
