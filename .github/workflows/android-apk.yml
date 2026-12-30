@@ -71,7 +71,29 @@ jobs:
               )
 
           p.write_text(s)
-          print("Java and Kotlin JVM targets set to 17")
+          print("JVM target configured")
+          PY
+
+      - name: Fix Kotlin source error
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("project/app/src/main/java/com/tanveer/studyflowpro/MainActivity.kt")
+          s = p.read_text()
+
+          old = 'done=prefs.getString(progressKey(),emptySet())?.toSet() ?: emptySet()'
+          new = 'done=prefs.getStringSet(progressKey(),emptySet())?.toSet() ?: emptySet()'
+
+          if old in s:
+              s = s.replace(old, new, 1)
+              p.write_text(s)
+              print("Kotlin source error fixed")
+          elif new in s:
+              print("Kotlin source already fixed")
+          else:
+              raise SystemExit("ERROR: Expected Kotlin code not found")
+
           PY
 
       - name: Build StudyFlow Pro APK
